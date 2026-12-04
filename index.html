@@ -38,4 +38,87 @@ function make(name){const start=$('start').value,area=$('dest').value||$('area')
 $('searchNow').onclick=()=>{render();$('count').scrollIntoView({behavior:'smooth',block:'start'})};$('clearSearch').onclick=()=>{$('unknown').value='show';document.querySelectorAll('.fine,.pay,.micro').forEach(x=>x.checked=false);$('walkFilter').value='';$('query').value='';$('area').value='';$('day').value='';$('budget').value='';$('dvd').value='';$('wifi').value='';$('sort').value='area';$('specialFilter').value='';$('parkingFilter').value='all';$('carType').value='';render()};$('make').onclick=()=>make();$('reset').onclick=()=>{$('unknown').value='show';$('specialFilter').value='';$('parkingFilter').value='all';$('carType').value='';document.querySelectorAll('.fine,.pay,.micro').forEach(x=>x.checked=false);$('walkFilter').value='';$('query').value='';$('area').value='';$('day').value='';$('budget').value='';$('dvd').value='';$('wifi').value='';$('dest').value='';$('plan').innerHTML='';render()};['walkFilter','query','area','sort','parkingFilter','specialFilter','carType','day','budget','dvd','wifi','hours','unknown','stay','time'].forEach(id=>{ $(id).addEventListener('input',render);$(id).addEventListener('change',render)});document.querySelectorAll('.fine,.pay,.micro').forEach(x=>x.addEventListener('change',render));render();
 
 function showDetailByIndex(i){const h=H[i];if(!h)return;const d=$('hotelDetail');const rows=[['追加調査サービス',h.micro?.tags.join('・')],['利用条件・客室番号',h.micro?.note],['追加調査日',h.micro?.checked],['追加調査情報元',h.micro?.source],['決済対応',h.payment?.yes.join('・')||'ブランド未確認'],['その他の決済','対応・不可に明記されていない方法は未確認'],['決済不可',h.payment?.no.join('・')||'明示された不可情報なし（その他は未確認）'],['決済・割引補足',h.payment?.note],['決済調査日',h.payment?.checked],['決済情報元',h.payment?.source],['補足情報元',h.payment?.extra],['所在地',h.neighborhood],['最寄り駅',h.station],['徒歩時間',Number.isFinite(h.walk)?'掲載 '+h.walk+'分（実測未確認）':null],['料金',h.price],['設備・特徴',h.special],['駐車場',h.parking],['交通補足',h.access],['サービス',h.services],['詳細検索対象',fineSummary(h)],['利用条件の確認日',h.policyChecked],['利用条件の情報元',h.policySource],['設備の設置区分','全室・一部・貸出の明記がない場合は要確認'],['電話',h.phone],['情報調査日',h.checked],['口コミ',null]]; $('detailBody').innerHTML='<h2>'+esc(h.name)+'</h2>'+stayFacts(h)+rows.map(([k,v])=>'<div style="padding:12px 0;border-bottom:1px solid #ddd"><b>'+esc(k)+'</b><div>'+esc(v||'未調査・情報なし')+'</div></div>').join('')+plansHTML(h)+'<p class="notice">登録済みの掲載情報です。現在の料金・営業状況は未確認の場合があります。口コミは未収集です。</p>'+(h.source?'<a target="_blank" rel="noopener" href="'+esc(h.source)+'">情報元を見る（任意・外部サイト）</a>':'');d.showModal();}
-</script><dialog id="hotelDetail" style="width:90%;max-width:540px;max-height:85vh;overflow:auto;border:0;border-radius:16px;padding:20px;box-sizing:border-box"><button class="btn light" onclick="document.getElementById('hotelDetail').close()">← 検索結果に戻る</button><div id="detailBody"></div></dialog></body></html>
+</script><dialog id="hotelDetail" style="width:90%;max-width:540px;max-height:85vh;overflow:auto;border:0;border-radius:16px;padding:20px;box-sizing:border-box"><button class="btn light" onclick="document.getElementById('hotelDetail').close()">← 検索結果に戻る</button><div id="detailBody"></div></dialog>
+<script>
+(() => {
+  const checked = '2026-12-05（掲載情報）';
+  const hotels = [
+    {name:'デ・ラ・フィーノ西荻窪', area:'西荻窪', station:'西荻窪駅', neighborhood:'杉並区西荻南3-14-6', phone:'03-5370-0055',
+      source:'https://www.u-linkweb.jp/hotel/?id=2547&mod=hotel', policySource:'https://festae.com/faq.shtml', exit:'ルームキーをフロントに預ける',
+      early:[[15,'日～木・祝',16440,'mtwt,sun,hol'],[15,'金・土・祝前',18640,'fri,sat,eve'],[19,'日～木・祝',9520,'mtwt,sun,hol'],[19,'金',11720,'fri'],[20,'土・祝前',11720,'sat,eve']]},
+    {name:'DESIGN HOTEL BLAX', area:'八王子北口', station:'八王子駅北口', walk:3, neighborhood:'八王子市東町8-5', phone:'042-649-4952', features:['dvd','wifi'],
+      source:'https://lovehotel.shizuku-media.com/jofu/lovehotel/18653/', exit:'フロントへの申告が必要。退室予定まで30分未満は外出不可',
+      early:[[18,'日～木',9200,'mtwt,sun'],[20,'金',11200,'fri'],[20,'土',12200,'sat']]},
+    {name:'HOTEL BRATTO STAY', area:'八王子北口', station:'八王子駅北口', walk:5, neighborhood:'八王子市中町7-8', phone:'042-649-7515', features:['dvd','wifi'],
+      source:'https://happyhotel.jp/hotels/25600017', exit:'フロントへの申告が必要。退室予定まで30分未満は外出不可',
+      early:[[18,'日～木（アーリーステイ）',11980,'mtwt,sun'],[21,'日～木（通常宿泊）',9980,'mtwt,sun'],[22,'金',11480,'fri'],[22,'土・祝前',12980,'sat,eve']]},
+    {name:'HOTEL ZOO', area:'高円寺', station:'高円寺駅南口', walk:2, neighborhood:'杉並区高円寺南', features:['dvd'],
+      source:'https://happyhotel.jp/hotels/543530', exit:'外出可の掲載あり。手続きはフロントで確認',
+      early:[[20,'日～土・祝前',7800,'mtwt,fri,sat,sun,eve']]},
+    {name:'サザンテラスM', source:'https://happyhotel.jp/hotels/25600001', exit:'外出前に精算',
+      early:[[19,'月～木',10700,'mtwt'],[19,'金・土・祝・祝前',12000,'fri,sat,hol,eve'],[19,'日',8500,'sun']]},
+    {name:'テラスM', source:'https://hotel-terracem.com/kokubunji/room', policySource:'https://happyhotel.jp/hotels/540383', exit:'宿泊時のみ。外出前に精算',
+      early:[[20,'月～木',11000,'mtwt'],[20,'金・土・祝・祝前',13300,'fri,sat,hol,eve'],[20,'日・祝翌日',8500,'sun']]},
+    {name:'Towers Hotel Fabulous', station:'立川駅南口', walk:3, source:'https://hotel-fabulous-tachikawa.net/price/', policySource:'https://happyhotel.jp/hotels/25901115', exit:'チェックイン後に外出可。前受金が必要',
+      early:[[20,'平日（金曜を除く）',9600,'mtwt'],[22,'金',10100,'fri'],[22,'土・祝前',11100,'sat,eve']]}
+  ];
+  const yen = price => price.toLocaleString('ja-JP') + '円〜';
+  const details = new Map();
+  for (const entry of hotels) {
+    const hotel = H.find(item => item.name === entry.name);
+    const {early, exit, ...info} = entry;
+    const condition = '外出可（' + exit + '）';
+    const price = '宿泊料金の掲載例 ' + yen(Math.min(...early.map(row => row[2])));
+    if (hotel) Object.assign(hotel, info, {services:condition + '／' + (hotel.services || ''), policyChecked:checked});
+    else H.push({...info, price, services:condition, checked});
+    details.set(entry.name, entry);
+    if (entry.area) for (const id of ['area','dest']) {
+      if (!Array.from($(id).options).some(option => option.value === entry.area)) $(id).add(new Option(entry.area, entry.area));
+    }
+  }
+  const rowsHTML = rows => rows.map(([hour, days, price]) =>
+    '<small>' + esc(days) + '</small><strong>' + hour + ':00〜</strong><small>' + yen(price) + '</small>').join('');
+  const infoHTML = (entry, rows) => '<div class="stay-facts"><div class="stay-fact"><span>宿泊チェックイン</span>' + rowsHTML(rows) +
+    '</div><div class="stay-fact yes"><span>宿泊中の外出</span><strong>外出可</strong><small>' + esc(entry.exit) + '</small></div></div>';
+  const originalStayFacts = stayFacts;
+  stayFacts = hotel => details.has(hotel.name)
+    ? infoHTML(details.get(hotel.name), details.get(hotel.name).early) : originalStayFacts(hotel);
+  const originalPlansHTML = plansHTML;
+  plansHTML = hotel => {
+    const entry = details.get(hotel.name);
+    if (!entry) return originalPlansHTML(hotel);
+    return '<p>掲載確認日：' + checked + '</p>' + (entry.policySource
+      ? '<p><a target="_blank" rel="noopener" href="' + esc(entry.policySource) + '">外出条件の情報元</a></p>' : '');
+  };
+  const panel = document.createElement('section');
+  panel.className = 'panel';
+  panel.id = 'chuo-stay';
+  panel.innerHTML = '<h2>中央線沿い｜早めに泊まれて外出できるホテル</h2>' +
+    '<div class="row"><div><label for="chuo-day">宿泊する曜日</label><select id="chuo-day"><option value="">全曜日の掲載プラン</option><option value="mtwt">月～木</option><option value="fri">金曜</option><option value="sat">土曜</option><option value="sun">日曜</option><option value="hol">祝日</option><option value="eve">祝前日</option></select></div>' +
+    '<div><label for="chuo-hour">宿泊開始時刻の上限</label><select id="chuo-hour"><option value="18">18時まで</option><option value="19">19時まで</option><option value="20" selected>20時まで</option><option value="24">指定しない</option></select></div></div>' +
+    '<p class="muted">表示料金は該当する時間帯の掲載例です。祝前日・特別日や空室は情報元でご確認ください。</p><div id="chuo-results" aria-live="polite"></div>';
+  document.querySelector('main').prepend(panel);
+  function renderChuo() {
+    const day = $('chuo-day').value;
+    const latestHour = Number($('chuo-hour').value);
+    const matches = hotels.map(entry => ({entry, rows:entry.early.filter(([hour,,, days]) =>
+      hour <= latestHour && (!day || days.split(',').includes(day)))}))
+      .filter(({rows}) => rows.length).sort((a,b) => a.rows[0][0] - b.rows[0][0]);
+    $('chuo-results').innerHTML = matches.map(({entry, rows}) => {
+      const index = H.findIndex(hotel => hotel.name === entry.name);
+      const hotel = H[index];
+      return '<article class="step"><h3>' + esc(hotel.name) + '</h3><p>' + esc(hotel.station || hotel.area) +
+        (hotel.walk ? ' 徒歩' + hotel.walk + '分（掲載）' : '') + '</p>' + infoHTML(entry, rows) +
+        '<button type="button" class="btn light" data-chuo-detail="' + index + '">詳細・情報元</button></article>';
+    }).join('') || '<p>この曜日・時刻までに宿泊できる掲載候補はありません。</p>';
+  }
+  panel.addEventListener('change', renderChuo);
+  panel.addEventListener('click', event => {
+    const detail = event.target.closest('[data-chuo-detail]');
+    if (detail) showDetailByIndex(Number(detail.dataset.chuoDetail));
+  });
+  renderChuo();
+  render();
+})();
+</script>
+</body></html>
