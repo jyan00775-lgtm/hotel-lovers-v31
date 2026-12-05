@@ -652,7 +652,26 @@ function hotelCard(hotel, status) {
     '<div class="actions hotel-card-actions"><button class="btn" data-detail="'+esc(hotel.name)+'">ホテル詳細</button>'+hotelPhotoLink(hotel)+hotelMapLink(hotel)+
     '<button class="btn light" data-plan="'+esc(hotel.name)+'">このホテルで計画</button></div></article>';
 }
-function render(){const terms=$('query').value.trim().toLowerCase().split(/[\s　]+/).filter(Boolean);let list=H.filter(h=>(!$('photoOnly')?.checked||Object.hasOwn(hotelPhotos,h.name))&&matchesRegion(h)&&(!$('walkFilter').value||(Number.isFinite(h.walk)&&h.walk<=Number($('walkFilter').value)))&&(!$('area').value||h.area===$('area').value)&&terms.every(t=>[(h.payment?.yes||[]).join(' '),h.payment?.note||'',h.micro?.note||'',(h.micro?.tags||[]).join(" "),h.name,h.area,hotelPrefecture(h),h.neighborhood,h.review?.summary||'',h.station||'',h.price,h.special||'',h.parking||'',h.services||'',h.access||''].join(' ').toLowerCase().includes(t))&&(!$('specialFilter').value||(h.special||'').includes($('specialFilter').value))&&($('parkingFilter').value==='all'||($('parkingFilter').value==='high'&&/ハイルーフ(?:可|対応)/.test(h.parking||''))||($('parkingFilter').value==='garage'&&(h.special||'').includes('ワンガレージ'))));const needsVerification=!!($('day').value||$('budget').value||$('dvd').value||$('wifi').value);const status=h=>{let checks=[match(h),...selectedFine().map(k=>fineStatus(h,k)),...paySelected().map(k=>(h.payment?.yes||[]).includes(k)?'yes':(h.payment?.no||[]).includes(k)?'no':'unknown'),...Array.from(document.querySelectorAll('.micro:checked'),x=>(h.micro?.tags||[]).includes(x.value)?'yes':'unknown')];return checks.includes('no')?'no':checks.includes('unknown')?'unknown':'yes'};const base=list.slice();list=base.filter(h=>status(h)==='yes'||(status(h)==='unknown'&&$('unknown').value==='show'));const fallback=!list.length&&$('unknown').value==='show';if(fallback)list=base;const rank={yes:0,unknown:1,no:2};list.sort((a,b)=>rank[status(a)]-rank[status(b)]||($('sort').value==='name'?a.name.localeCompare(b.name,'ja'):a.area.localeCompare(b.area,'ja')));$('carNotice').textContent=$('carType').value?'選択：'+$('carType').selectedOptions[0].textContent+'。車種だけで入庫可否は判定できません。各ホテルの高さ・幅・長さ・入口を要確認。':'車のタイプ未指定。ホテル別の駐車場情報を確認できます。';$('count').textContent=(needsVerification?'条件の確認候補：':'検索結果：')+list.length+'軒 / 全'+H.length+'軒';$('filterStatus').textContent=(needsVerification?'※ 登録済み情報に基づく候補。空室・最終価格は未確認。 ／ ':'現在の条件：')+($('query').value.trim()||'キーワード指定なし')+' ／ '+($('area').value||'全エリア')+' ／ '+($('specialFilter').value||'部屋の特徴指定なし')+' ／ '+($('parkingFilter').selectedOptions[0].textContent)+'。一致 '+base.filter(h=>status(h)==='yes').length+'軒 ／ 未確認 '+base.filter(h=>status(h)==='unknown').length+'軒'+(fallback?' ／ 条件外の参考候補を表示':'');$('results').innerHTML=list.map(h=>hotelCard(h,status(h))).join('')||'<div class="panel">一致するホテルがありません。条件を解除するか、未確認候補も表示してください。<br><button class="btn" onclick="document.getElementById(\'clearSearch\').click()">条件を解除して全ホテルを見る</button></div>';document.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>showDetailByIndex(H.findIndex(h=>h.name===b.dataset.detail)));document.querySelectorAll('[data-plan]').forEach(b=>b.onclick=()=>make(b.dataset.plan))}
+const keywordChoices = [
+  ['露天風呂', /露天風呂|露天ジャグジー/],
+  ['サウナ・岩盤浴', /サウナ|岩盤浴/],
+  ['カラオケ', /カラオケ/],
+  ['ジャグジー・バブルバス', /ジャグジー|ジェットバス|バブルバス|ブロアバス/],
+  ['朝食サービス', /無料朝食|朝食無料|朝食サービス|モーニング/],
+  ['ガレージ型', /ワンガレージ|ガレージ型|ガレージから入室/]
+];
+function matchesQuickChoices(hotel) {
+  const keyword = $('keywordChoice')?.value;
+  if (keyword) {
+    const pattern = keywordChoices.find(([label]) => label === keyword)?.[1];
+    const description = [hotel.special, hotel.services, hotel.access, hotel.micro?.note, ...(hotel.micro?.tags || [])].filter(Boolean).join(' ');
+    if (!pattern?.test(description)) return false;
+  }
+  return (!$('quickWalk')?.checked || (Number.isFinite(hotel.walk) && hotel.walk <= 5)) &&
+    (!$('quickWifi')?.checked || (hotel.features || []).includes('wifi')) &&
+    (!$('quickDvd')?.checked || (hotel.features || []).includes('dvd'));
+}
+function render(){const terms=$('query').value.trim().toLowerCase().split(/[\s　]+/).filter(Boolean);let list=H.filter(h=>matchesQuickChoices(h)&&(!$('photoOnly')?.checked||Object.hasOwn(hotelPhotos,h.name))&&matchesRegion(h)&&(!$('walkFilter').value||(Number.isFinite(h.walk)&&h.walk<=Number($('walkFilter').value)))&&(!$('area').value||h.area===$('area').value)&&terms.every(t=>[(h.payment?.yes||[]).join(' '),h.payment?.note||'',h.micro?.note||'',(h.micro?.tags||[]).join(" "),h.name,h.area,hotelPrefecture(h),h.neighborhood,h.review?.summary||'',h.station||'',h.price,h.special||'',h.parking||'',h.services||'',h.access||''].join(' ').toLowerCase().includes(t))&&(!$('specialFilter').value||(h.special||'').includes($('specialFilter').value))&&($('parkingFilter').value==='all'||($('parkingFilter').value==='high'&&/ハイルーフ(?:可|対応)/.test(h.parking||''))||($('parkingFilter').value==='garage'&&(h.special||'').includes('ワンガレージ'))));const needsVerification=!!($('day').value||$('budget').value||$('dvd').value||$('wifi').value);const status=h=>{let checks=[match(h),...selectedFine().map(k=>fineStatus(h,k)),...paySelected().map(k=>(h.payment?.yes||[]).includes(k)?'yes':(h.payment?.no||[]).includes(k)?'no':'unknown'),...Array.from(document.querySelectorAll('.micro:checked'),x=>(h.micro?.tags||[]).includes(x.value)?'yes':'unknown')];return checks.includes('no')?'no':checks.includes('unknown')?'unknown':'yes'};const base=list.slice();list=base.filter(h=>status(h)==='yes'||(status(h)==='unknown'&&$('unknown').value==='show'));const fallback=!list.length&&$('unknown').value==='show';if(fallback)list=base;const rank={yes:0,unknown:1,no:2};list.sort((a,b)=>rank[status(a)]-rank[status(b)]||($('sort').value==='name'?a.name.localeCompare(b.name,'ja'):a.area.localeCompare(b.area,'ja')));$('carNotice').textContent=$('carType').value?'選択：'+$('carType').selectedOptions[0].textContent+'。車種だけで入庫可否は判定できません。各ホテルの高さ・幅・長さ・入口を要確認。':'車のタイプ未指定。ホテル別の駐車場情報を確認できます。';$('count').textContent=(needsVerification?'条件の確認候補：':'検索結果：')+list.length+'軒 / 全'+H.length+'軒';$('filterStatus').textContent=(needsVerification?'※ 登録済み情報に基づく候補。空室・最終価格は未確認。 ／ ':'現在の条件：')+($('query').value.trim()||'キーワード指定なし')+' ／ '+($('area').value||'全エリア')+' ／ '+($('specialFilter').value||'部屋の特徴指定なし')+' ／ '+($('parkingFilter').selectedOptions[0].textContent)+'。一致 '+base.filter(h=>status(h)==='yes').length+'軒 ／ 未確認 '+base.filter(h=>status(h)==='unknown').length+'軒'+(fallback?' ／ 条件外の参考候補を表示':'');$('results').innerHTML=list.map(h=>hotelCard(h,status(h))).join('')||'<div class="panel">一致するホテルがありません。条件を解除するか、未確認候補も表示してください。<br><button class="btn" onclick="document.getElementById(\'clearSearch\').click()">条件を解除して全ホテルを見る</button></div>';document.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>showDetailByIndex(H.findIndex(h=>h.name===b.dataset.detail)));document.querySelectorAll('[data-plan]').forEach(b=>b.onclick=()=>make(b.dataset.plan))}
 function make(name){const start=$('start').value,area=$('dest').value||$('area').value,mode=$('mode').value,food=$('food').value,stay=$('stay').value,time=$('time').value;const h=H.find(x=>x.name===name)||H.find(x=>x.area===area)||H.find(x=>x.area.startsWith(start));if(!h){$('plan').innerHTML='<div class="notice">選択したエリアにはまだホテル候補がありません。ホテルの候補エリアを変更してください。</div>';return}const meal=start+' '+food;const destination=h.name+' '+h.area;const foodUrl=mapSearch(meal),routeUrl=mapDir(start+'駅',destination,mode);$('plan').innerHTML='<div class="notice">これは行動プランのたたき台です。空室・実際の移動時間・飲食店の営業時間は未確認です。</div><div class="step"><b>① '+esc(start)+'で'+esc(food)+'</b><div class="muted">飲食店は未登録</div><div class="muted">飲食店データは未登録</div></div><div class="step"><b>② '+esc(time)+'ごろホテルへ移動</b><div class="muted">'+esc(mode==='walking'?'徒歩':mode==='transit'?'公共交通':'車・タクシー')+'での経路は未確認</div><div class="muted">'+esc(h.access||h.station||'交通経路未収集')+'</div></div><div class="step"><b>③ '+esc(h.name)+'で'+esc(stay)+'</b><div class="muted">'+esc(h.price)+' ／ 空室・料金・チェックイン時間は要確認</div><button class="btn light" onclick="showDetailByIndex('+H.indexOf(h)+')">ホテル詳細を確認</button></div>';$('plan').scrollIntoView({behavior:'smooth',block:'start'})}
 $('searchNow').onclick=()=>{render();$('count').scrollIntoView({behavior:'smooth',block:'start'})};$('clearSearch').onclick=()=>{$('unknown').value='show';document.querySelectorAll('.fine,.pay,.micro').forEach(x=>x.checked=false);$('walkFilter').value='';$('query').value='';$('area').value='';$('day').value='';$('budget').value='';$('dvd').value='';$('wifi').value='';$('sort').value='area';$('specialFilter').value='';$('parkingFilter').value='all';$('carType').value='';render()};$('make').onclick=()=>make();$('reset').onclick=()=>{$('unknown').value='show';$('specialFilter').value='';$('parkingFilter').value='all';$('carType').value='';document.querySelectorAll('.fine,.pay,.micro').forEach(x=>x.checked=false);$('walkFilter').value='';$('query').value='';$('area').value='';$('day').value='';$('budget').value='';$('dvd').value='';$('wifi').value='';$('dest').value='';$('plan').innerHTML='';render()};['walkFilter','query','area','sort','parkingFilter','specialFilter','carType','day','budget','dvd','wifi','hours','unknown','stay','time'].forEach(id=>{ $(id).addEventListener('input',render);$(id).addEventListener('change',render)});document.querySelectorAll('.fine,.pay,.micro').forEach(x=>x.addEventListener('change',render));render();
 
@@ -826,7 +845,17 @@ function showDetailByIndex(i){const h=H[i];if(!h)return;const d=$('hotelDetail')
   const timing = document.createElement('div');
   timing.className = 'search-grid';
   timing.append(field('time', '到着予定時刻'), field('hours', '利用時間（時間）'));
-  const keyword = field('query', 'ホテル名・最寄り駅');
+  const keyword = field('query', '自由入力（ホテル名・駅など）');
+  const keywordPicker = document.createElement('div');
+  const keywordLabel = document.createElement('label');
+  keywordLabel.htmlFor = 'keywordChoice';
+  keywordLabel.textContent = 'キーワードを選ぶ';
+  const keywordSelect = document.createElement('select');
+  keywordSelect.id = 'keywordChoice';
+  keywordSelect.add(new Option('指定しない', ''));
+  for (const [label] of keywordChoices) keywordSelect.add(new Option(label, label));
+  keywordSelect.addEventListener('change', render);
+  keywordPicker.append(keywordLabel, keywordSelect);
   keyword.querySelector('input').placeholder = '例：八王子駅、サザンテラスM';
   exitLabel.lastChild.textContent = '途中外出できるホテルだけ';
   exitLabel.className = 'search-exit';
@@ -862,7 +891,25 @@ function showDetailByIndex(i){const h=H[i];if(!h)return;const d=$('hotelDetail')
   photoOption.className = 'photo-toggle';
   photoOption.innerHTML = '<input type="checkbox" id="photoOnly"> 外観・客室の実写真あり';
   photoOption.firstElementChild.addEventListener('change', render);
-  search.replaceChildren(heading, routeBar, filters, exitLabel, photoOption, keyword, actions, navigation, $('filterStatus'), advanced);
+  const quickConditions = document.createElement('fieldset');
+  quickConditions.className = 'quick-conditions';
+  const conditionTitle = document.createElement('legend');
+  conditionTitle.textContent = 'よく使う条件';
+  exitLabel.removeAttribute('style');
+  exitLabel.lastChild.textContent = '外出可';
+  photoOption.lastChild.textContent = '実写真あり';
+  quickConditions.append(conditionTitle, exitLabel, photoOption);
+  const quickInputs = [['quickWalk','駅徒歩5分以内'],['quickWifi','Wi-Fiあり'],['quickDvd','DVD・Blu-ray対応']];
+  for (const [id, text] of quickInputs) {
+    const label = document.createElement('label');
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.id = id;
+    input.addEventListener('change', render);
+    label.append(input, text);
+    quickConditions.append(label);
+  }
+  search.replaceChildren(heading, routeBar, filters, keywordPicker, quickConditions, keyword, actions, navigation, $('filterStatus'), advanced);
   main.prepend(search, $('count'), $('results'));
   const plannerNote = document.createElement('p');
   plannerNote.className = 'muted';
@@ -893,6 +940,8 @@ function showDetailByIndex(i){const h=H[i];if(!h)return;const d=$('hotelDetail')
     unknown.disabled = false;
     previousUnknown = 'show';
     $('photoOnly').checked = false;
+    keywordSelect.value = '';
+    for (const [id] of quickInputs) $(id).checked = false;
     activePrefecture = '';
     prefecture.value = '';
     chooseLine('');
@@ -960,5 +1009,10 @@ main.wrap { max-width:980px; }
 .photo-gallery img { display:block; width:100%; height:150px; background:#f2e7ed; object-fit:contain; }
 .photo-gallery figcaption { padding:6px 8px; font-size:.75rem; line-height:1.5; color:#513b49; }
 .photo-gallery a { color:#633552; }
+.quick-conditions { display:flex; flex-wrap:wrap; gap:6px; min-width:0; border:0; padding:0; margin:12px 0 2px; }
+.quick-conditions legend { font-weight:700; font-size:.875rem; margin-bottom:5px; padding:0; }
+#hotel-search .quick-conditions label { display:inline-flex !important; align-items:center; gap:6px; margin:0; padding:7px 9px; min-height:44px; border:1px solid #dac3d4; border-radius:9px; background:#fff; color:#542342; font-size:.875rem; cursor:pointer; }
+#hotel-search .quick-conditions label:has(input:checked) { background:#f1dfec; border-color:#713b61; }
+.quick-conditions input { width:18px; height:18px; flex:none; margin:0; accent-color:#713b61; }
 </style>
 </body></html>
